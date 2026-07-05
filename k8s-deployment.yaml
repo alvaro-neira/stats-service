@@ -14,22 +14,11 @@ spec:
     spec:
       containers:
         - name: stats-service
-          # REPLACE THIS with your actual image path from Artifact Registry
-          image: us-central1-docker.pkg.dev/project1-472613/my-repo/stats-service:v2
+          image: us-central1-docker.pkg.dev/project1-472613/my-repo/stats-service:v4
           ports:
             - containerPort: 5000
-          env:
-            # This tells Kubernetes: "Look inside the secret 'aws-creds' for these values"
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: aws-creds
-                  key: aws_access_key_id
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: aws-creds
-                  key: aws_secret_access_key
+          # Firestore auth comes from Workload Identity (roles/datastore.user
+          # granted to the default/default KSA principal), not env credentials.
           resources:
             requests:
               cpu: 100m

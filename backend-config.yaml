@@ -9,5 +9,5 @@ spec:
     healthyThreshold: 1
     unhealthyThreshold: 2
     type: HTTP
-    requestPath: /comments   # <--- Checks a path that actually works
+    requestPath: /healthz   # cheap liveness endpoint; /comments did a full Firestore scan per probe
     port: 5000

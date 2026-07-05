@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Spring Boot microservice called `stats-service` for the CamPhoto application. It manages comment statistics and displays using DynamoDB as the data store and Thymeleaf for web templates.
+This is a Spring Boot microservice called `stats-service` for the CamPhoto application. It manages comment statistics and displays using GCP Firestore as the data store and Thymeleaf for web templates.
 
 ## Build and Development Commands
 
@@ -18,26 +18,37 @@ This is a Spring Boot microservice called `stats-service` for the CamPhoto appli
 - **Local development**: The application runs on port 5000 (configured in application.properties)
 - **Hot reload**: Spring Boot DevTools is included for automatic restart during development
 
+### Deployment (GKE Autopilot)
+
+Runs on cluster `my-cluster1` (us-central1, project `project1-472613`), exposed at https://stats.camphoto.app/comments via GKE Ingress + ManagedCertificate. To deploy a new version:
+
+```bash
+./mvnw clean package   # Dockerfile copies target/*.jar; .gcloudignore must keep target/ in the upload
+gcloud builds submit --tag us-central1-docker.pkg.dev/project1-472613/my-repo/stats-service:vN
+# bump the image tag in k8s-deployment.yaml, then:
+kubectl apply -f k8s-deployment.yaml
+kubectl rollout status deployment/stats-service
+```
+
+Firestore auth uses Workload Identity: `roles/datastore.user` is granted to the pod's principal (`.../workloadIdentityPools/project1-472613.svc.id.goog/subject/ns/default/sa/default`) — no key files or credential env vars. kubectl needs `gke-gcloud-auth-plugin` (installed as a gcloud component, symlinked into /opt/homebrew/bin).
+
 ## Architecture
 
 ### Package Structure
-- `com.camphotoapp.common.model` - Shared DynamoDB entity models with custom converters
-- `com.camphotoapp.stats.config` - Spring configuration classes (DynamoDB setup)
+- `com.camphotoapp.common.model` - Shared Firestore entity models (kept in sync with comment-service)
 - `com.camphotoapp.stats.controller` - Web controllers for Thymeleaf views
-- `com.camphotoapp.stats.repository` - Data access layer for DynamoDB operations
+- `com.camphotoapp.stats.repository` - Data access layer for Firestore operations
 
 ### Key Components
 
-**DynamoDB Integration**:
-- Uses AWS SDK v1 for DynamoDB annotations and mapping
-- `DynamoDbConfig` sets up AmazonDynamoDB client for US_EAST_1 region
-- `Comment` entity uses hash key (commentId) and range key (timestamp)
-- Includes TimestampIndex GSI for querying by timestamp
+**Firestore Integration**:
+- Uses Spring Cloud GCP (`spring-cloud-gcp-starter-data-firestore`) with `FirestoreTemplate`
+- GCP project `project1-472613`; needs Application Default Credentials (`gcloud auth application-default login` locally)
+- `Comment` entity maps to the `comments` collection with `commentId` as the document id
 
 **Data Model**:
 - Comments have type, status, attachments, locale, and audit fields
-- Custom converters for enums (CommentType, CommentStatus) and data types (Instant, Locale)
-- Stores Unix milliseconds for timestamps in DynamoDB
+- Shared with comment-service, which writes the documents this service reads
 
 **Web Layer**:
 - Thymeleaf templates in `src/main/resources/templates/`
@@ -46,7 +57,7 @@ This is a Spring Boot microservice called `stats-service` for the CamPhoto appli
 
 ### Technology Stack
 - Spring Boot 3.5.4 with Java 17
-- AWS DynamoDB (SDK v1) for persistence
+- GCP Firestore (Spring Cloud GCP) for persistence
 - Thymeleaf for server-side templating
 - Lombok for reducing boilerplate code
 - Spring Boot DevTools for development

@@ -1,0 +1,6 @@
+# Controls what gcloud builds submit uploads. Without this file, gcloud
+# falls back to .gitignore, which excludes target/ — but the Dockerfile
+# needs target/stats-service-0.0.1-SNAPSHOT.jar in the build context.
+.git
+.gitignore
+.mvn/wrapper/maven-wrapper.jar
