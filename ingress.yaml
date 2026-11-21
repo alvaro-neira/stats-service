@@ -7,6 +7,8 @@ metadata:
     networking.gke.io/managed-certificates: camphoto-cert
     # This must match the name of the Static IP you reserved earlier
     kubernetes.io/ingress.global-static-ip-name: camphoto-ip
+    # Plain http:// answers with a redirect to https://, so the IAP sign-in never runs over HTTP
+    networking.gke.io/v1beta1.FrontendConfig: camphoto-frontend-config
 spec:
   defaultBackend:
     service:

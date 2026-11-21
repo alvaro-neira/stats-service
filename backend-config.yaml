@@ -11,3 +11,16 @@ spec:
     type: HTTP
     requestPath: /healthz   # cheap liveness endpoint; /comments did a full Firestore scan per probe
     port: 5000
+  # Google sign-in (Identity-Aware Proxy) in front of every path. /comments lists every
+  # support-form submission (names, emails, IPs), so this must never be switched off.
+  # The project has no Cloud organization, so IAP can't use Google's managed OAuth
+  # client: iap-oauth-client holds a Web client made by hand in the Cloud Console
+  # (Google Auth Platform > Clients). Who gets through is IAM, not this file:
+  # roles/iap.httpsResourceAccessor on the backend service.
+  iap:
+    enabled: true
+    oauthclientCredentials:
+      secretName: iap-oauth-client
+  customResponseHeaders:
+    headers:
+      - "X-Robots-Tag: noindex"
