@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: stats-service
-          image: us-central1-docker.pkg.dev/project1-472613/my-repo/stats-service:v4
+          image: us-central1-docker.pkg.dev/project1-472613/my-repo/stats-service:v6
           ports:
             - containerPort: 5000
           # Firestore auth comes from Workload Identity (roles/datastore.user
